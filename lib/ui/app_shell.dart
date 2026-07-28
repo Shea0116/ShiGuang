@@ -10,9 +10,10 @@ import 'screens/moments_page.dart';
 import 'screens/notes_page.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.store});
+  const AppShell({super.key, required this.store, this.onLogout});
 
   final AppStore store;
+  final Future<void> Function()? onLogout;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -123,21 +124,29 @@ class _AppShellState extends State<AppShell> {
     final page = KeyedSubtree(key: ValueKey(_pageIndex), child: _buildPage());
 
     return Scaffold(
-      body: Row(
+      body: Column(
         children: [
-          if (wide)
-            _DesktopSidebar(
-              selectedIndex: _pageIndex,
-              destinations: _destinations,
-              onSelected: (value) => setState(() => _pageIndex = value),
-            ),
+          _AccountBar(store: widget.store, onLogout: widget.onLogout),
           Expanded(
-            child: SafeArea(
-              left: !wide,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: page,
-              ),
+            child: Row(
+              children: [
+                if (wide)
+                  _DesktopSidebar(
+                    selectedIndex: _pageIndex,
+                    destinations: _destinations,
+                    onSelected: (value) => setState(() => _pageIndex = value),
+                  ),
+                Expanded(
+                  child: SafeArea(
+                    top: false,
+                    left: !wide,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: page,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -184,6 +193,89 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
+class _AccountBar extends StatelessWidget {
+  const _AccountBar({required this.store, this.onLogout});
+
+  final AppStore store;
+  final Future<void> Function()? onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label, color) = switch (store.syncState) {
+      SyncState.syncing => (Icons.sync_rounded, '正在同步', AppColors.primary),
+      SyncState.synced => (
+        Icons.cloud_done_outlined,
+        '已同步',
+        const Color(0xFF4C8064),
+      ),
+      SyncState.error => (Icons.cloud_off_outlined, '离线使用', AppColors.muted),
+      SyncState.offline => (
+        Icons.cloud_queue_outlined,
+        '等待同步',
+        AppColors.muted,
+      ),
+    };
+    return Material(
+      color: AppColors.surface,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Tooltip(
+                  message: store.syncError ?? '点击立即同步',
+                  child: TextButton.icon(
+                    onPressed: store.syncState == SyncState.syncing
+                        ? null
+                        : store.sync,
+                    icon: Icon(icon, size: 18, color: color),
+                    label: Text(label, style: TextStyle(color: color)),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                PopupMenuButton<String>(
+                  tooltip: '账户',
+                  onSelected: (value) {
+                    if (value == 'logout') onLogout?.call();
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      enabled: false,
+                      child: Text('已登录：${store.username}'),
+                    ),
+                    if (onLogout != null)
+                      const PopupMenuItem(
+                        value: 'logout',
+                        child: Row(
+                          children: [
+                            Icon(Icons.logout_rounded, size: 18),
+                            SizedBox(width: 10),
+                            Text('退出登录'),
+                          ],
+                        ),
+                      ),
+                  ],
+                  child: const Padding(
+                    padding: EdgeInsets.all(9),
+                    child: Icon(
+                      Icons.account_circle_outlined,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DesktopSidebar extends StatelessWidget {
   const _DesktopSidebar({
     required this.selectedIndex,
@@ -202,6 +294,7 @@ class _DesktopSidebar extends StatelessWidget {
       color: AppColors.surface,
       padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
       child: SafeArea(
+        top: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

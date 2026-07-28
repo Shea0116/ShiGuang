@@ -33,6 +33,16 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Python backend
+**/__pycache__/
+backend/.venv/
+backend/.pytest_cache/
+
+# Deployment secrets and local backups
+backend/.env
+deploy/.env
+deploy/backups/
+
 # Symbolication related
 app.*.symbols
 

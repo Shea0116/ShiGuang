@@ -1,9 +1,11 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_app/app.dart';
 import 'package:flutter_app/data/app_store.dart';
+import 'package:flutter_app/data/app_database.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +14,9 @@ void main() {
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final store = await AppStore.load();
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    final store = await AppStore.load(database: database);
+    addTearDown(store.dispose);
 
     await tester.pumpWidget(MomentApp(store: store));
     await tester.pumpAndSettle();

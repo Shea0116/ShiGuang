@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/app_models.dart';
 import '../../theme/app_theme.dart';
@@ -47,12 +48,13 @@ class _EditNoteDialogState extends State<EditNoteDialog> {
     Navigator.pop(
       context,
       NoteItem(
-        id: widget.note?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+        id: widget.note?.id ?? const Uuid().v4(),
         title: title,
         content: _contentController.text.trim(),
         updatedAt: DateTime.now(),
         color: _color,
         isPinned: _isPinned,
+        version: widget.note?.version ?? 0,
       ),
     );
   }

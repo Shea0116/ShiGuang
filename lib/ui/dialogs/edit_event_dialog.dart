@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/app_models.dart';
 import '../../services/almanac_service.dart';
@@ -97,14 +98,14 @@ class _EditEventDialogState extends State<EditEventDialog> {
     Navigator.pop(
       context,
       MomentEvent(
-        id:
-            widget.event?.id ??
-            DateTime.now().microsecondsSinceEpoch.toString(),
+        id: widget.event?.id ?? const Uuid().v4(),
         title: title,
         date: _date,
         kind: _kind,
         icon: _icon,
         description: _descriptionController.text.trim(),
+        updatedAt: DateTime.now(),
+        version: widget.event?.version ?? 0,
       ),
     );
   }

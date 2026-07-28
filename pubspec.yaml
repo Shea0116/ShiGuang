@@ -36,6 +36,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   chinese_lunar_almanac: ^0.1.5
   shared_preferences: ^2.5.5
+  dio: ^5.11.0
+  drift: ^2.34.3
+  drift_flutter: ^0.3.1
+  flutter_secure_storage: ^10.3.1
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
@@ -47,6 +52,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  drift_dev: ^2.34.5
+  build_runner: ^2.15.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

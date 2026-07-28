@@ -8,6 +8,7 @@ class NoteItem {
     required this.updatedAt,
     this.color = NoteColor.butter,
     this.isPinned = false,
+    this.version = 0,
   });
 
   final String id;
@@ -16,6 +17,7 @@ class NoteItem {
   final DateTime updatedAt;
   final NoteColor color;
   final bool isPinned;
+  final int version;
 
   NoteItem copyWith({
     String? title,
@@ -23,6 +25,7 @@ class NoteItem {
     DateTime? updatedAt,
     NoteColor? color,
     bool? isPinned,
+    int? version,
   }) {
     return NoteItem(
       id: id,
@@ -31,6 +34,7 @@ class NoteItem {
       updatedAt: updatedAt ?? this.updatedAt,
       color: color ?? this.color,
       isPinned: isPinned ?? this.isPinned,
+      version: version ?? this.version,
     );
   }
 
@@ -41,6 +45,7 @@ class NoteItem {
     'updatedAt': updatedAt.toIso8601String(),
     'color': color.name,
     'isPinned': isPinned,
+    'version': version,
   };
 
   factory NoteItem.fromJson(Map<String, Object?> json) {
@@ -48,12 +53,13 @@ class NoteItem {
       id: json['id']! as String,
       title: json['title']! as String,
       content: json['content']! as String,
-      updatedAt: DateTime.parse(json['updatedAt']! as String),
+      updatedAt: DateTime.parse(json['updatedAt']! as String).toLocal(),
       color: NoteColor.values.firstWhere(
         (value) => value.name == json['color'],
         orElse: () => NoteColor.butter,
       ),
       isPinned: json['isPinned'] as bool? ?? false,
+      version: json['version'] as int? ?? 0,
     );
   }
 }
@@ -68,7 +74,9 @@ class MomentEvent {
     required this.kind,
     required this.icon,
     this.description = '',
-  });
+    DateTime? updatedAt,
+    this.version = 0,
+  }) : updatedAt = updatedAt ?? date;
 
   final String id;
   final String title;
@@ -76,6 +84,8 @@ class MomentEvent {
   final EventKind kind;
   final String icon;
   final String description;
+  final DateTime updatedAt;
+  final int version;
 
   MomentEvent copyWith({
     String? title,
@@ -83,6 +93,8 @@ class MomentEvent {
     EventKind? kind,
     String? icon,
     String? description,
+    DateTime? updatedAt,
+    int? version,
   }) {
     return MomentEvent(
       id: id,
@@ -91,6 +103,8 @@ class MomentEvent {
       kind: kind ?? this.kind,
       icon: icon ?? this.icon,
       description: description ?? this.description,
+      updatedAt: updatedAt ?? this.updatedAt,
+      version: version ?? this.version,
     );
   }
 
@@ -101,6 +115,8 @@ class MomentEvent {
     'kind': kind.name,
     'icon': icon,
     'description': description,
+    'updatedAt': updatedAt.toIso8601String(),
+    'version': version,
   };
 
   factory MomentEvent.fromJson(Map<String, Object?> json) {
@@ -114,6 +130,11 @@ class MomentEvent {
       ),
       icon: json['icon'] as String? ?? '✨',
       description: json['description'] as String? ?? '',
+      updatedAt:
+          (DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
+                  DateTime.parse(json['date']! as String))
+              .toLocal(),
+      version: json['version'] as int? ?? 0,
     );
   }
 }
