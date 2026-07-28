@@ -151,11 +151,15 @@ class _AppShellState extends State<AppShell> {
               onDestinationSelected: (value) =>
                   setState(() => _pageIndex = value),
               destinations: [
-                for (final item in _destinations)
+                for (var index = 0; index < _destinations.length; index++)
                   NavigationDestination(
-                    icon: Icon(item.icon),
-                    selectedIcon: Icon(item.selected),
-                    label: item.label,
+                    icon: index == 0
+                        ? const _BrandLogo(size: 25, muted: true)
+                        : Icon(_destinations[index].icon),
+                    selectedIcon: index == 0
+                        ? const _BrandLogo(size: 27)
+                        : Icon(_destinations[index].selected),
+                    label: _destinations[index].label,
                   ),
               ],
             ),
@@ -205,7 +209,7 @@ class _DesktopSidebar extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
-                  _LogoMark(),
+                  _BrandLogo(size: 38),
                   SizedBox(width: 12),
                   Text(
                     '拾光',
@@ -220,6 +224,7 @@ class _DesktopSidebar extends StatelessWidget {
                 icon: selectedIndex == index
                     ? destinations[index].selected
                     : destinations[index].icon,
+                brandIcon: index == 0,
                 label: destinations[index].label,
                 selected: selectedIndex == index,
                 onTap: () => onSelected(index),
@@ -245,22 +250,24 @@ class _DesktopSidebar extends StatelessWidget {
   }
 }
 
-class _LogoMark extends StatelessWidget {
-  const _LogoMark();
+class _BrandLogo extends StatelessWidget {
+  const _BrandLogo({required this.size, this.muted = false});
+
+  final double size;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 38,
-      height: 38,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: const Text(
-        '拾',
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+    return Opacity(
+      opacity: muted ? .58 : 1,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * .3),
+        child: Image.asset(
+          'assets/branding/shiguang_logo.png',
+          width: size,
+          height: size,
+          filterQuality: FilterQuality.medium,
+        ),
       ),
     );
   }
@@ -269,12 +276,14 @@ class _LogoMark extends StatelessWidget {
 class _SidebarItem extends StatelessWidget {
   const _SidebarItem({
     required this.icon,
+    required this.brandIcon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final IconData icon;
+  final bool brandIcon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -291,11 +300,14 @@ class _SidebarItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Icon(
-                icon,
-                color: selected ? AppColors.primary : AppColors.muted,
-                size: 21,
-              ),
+              if (brandIcon)
+                _BrandLogo(size: 23, muted: !selected)
+              else
+                Icon(
+                  icon,
+                  color: selected ? AppColors.primary : AppColors.muted,
+                  size: 21,
+                ),
               const SizedBox(width: 14),
               Text(
                 label,
