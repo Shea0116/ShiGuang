@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../models/app_models.dart';
+import '../../services/almanac_service.dart';
 import '../../theme/app_theme.dart';
+import 'chinese_calendar_dialog.dart';
 import '../ui_helpers.dart';
 
 class EditEventDialog extends StatefulWidget {
@@ -63,7 +65,7 @@ class _EditEventDialogState extends State<EditEventDialog> {
     final lastDate = _kind == EventKind.countdown
         ? DateTime(now.year + 50)
         : DateTime(now.year, now.month, now.day);
-    final selected = await showDatePicker(
+    final selected = await showChineseCalendarPicker(
       context: context,
       initialDate: _date.isBefore(firstDate)
           ? firstDate
@@ -72,9 +74,7 @@ class _EditEventDialogState extends State<EditEventDialog> {
           : _date,
       firstDate: firstDate,
       lastDate: lastDate,
-      helpText: _kind == EventKind.countdown ? '选择目标日期' : '选择纪念日日期',
-      cancelText: '取消',
-      confirmText: '确定',
+      title: _kind == EventKind.countdown ? '选择目标日期' : '选择纪念日日期',
     );
     if (selected != null) {
       setState(
@@ -179,9 +179,22 @@ class _EditEventDialogState extends State<EditEventDialog> {
                     labelText: '日期',
                     prefixIcon: Icon(Icons.calendar_month_rounded),
                   ),
-                  child: Text(
-                    fullDate(_date),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fullDate(_date),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '农历 ${AlmanacService.lunarDate(AlmanacService.day(_date))}',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
