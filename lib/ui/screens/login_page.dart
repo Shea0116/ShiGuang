@@ -86,7 +86,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 7),
                       const Text(
-                        '让便签与重要日子在设备间安静流转',
+                        'Collect moments, cherish time.\n收集瞬间，珍藏时光。',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.muted),
                       ),

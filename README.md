@@ -1,4 +1,7 @@
-# 拾光
+# 拾光（Luma）
+
+> Collect moments, cherish time.
+> 收集瞬间，珍藏时光。
 
 一款使用 Flutter 构建的四端便签与重要日子应用，支持 macOS、iOS、Windows
 和 Android。数据会先保存在本机 SQLite 中，再通过自建 FastAPI 服务同步到
@@ -35,7 +38,7 @@ flutter run
 连接其他 API 地址时通过编译参数传入，地址不会硬编码进仓库：
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://api.example.com
+flutter run --dart-define=API_BASE_URL=https://luma.soulshea.vip
 ```
 
 Android 模拟器连接电脑上的本地后端时，使用
@@ -43,7 +46,7 @@ Android 模拟器连接电脑上的本地后端时，使用
 
 ```bash
 flutter build apk \
-  --dart-define=API_BASE_URL=https://api.example.com
+  --dart-define=API_BASE_URL=https://luma.soulshea.vip
 ```
 
 ## 本地运行后端
@@ -71,7 +74,10 @@ flutter test
 ## 服务器部署
 
 以下操作在服务器上的项目根目录执行。建议将 API 放在独立子域名，例如
-`api.example.com`。
+`luma.soulshea.vip`。
+
+完整的逐步部署教程见
+[《拾光（Luma）服务器部署手册》](docs/server-deployment.md)。
 
 ### 1. 配置 DNS 和防火墙
 
@@ -103,7 +109,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yml ps
 数据库迁移会在 API 容器启动时自动执行。验证：
 
 ```bash
-curl https://api.example.com/health
+curl https://luma.soulshea.vip/health
 ```
 
 正常响应为：
@@ -130,10 +136,10 @@ docker compose --env-file deploy/.env -f deploy/compose.yml \
 
 ```bash
 flutter build apk \
-  --dart-define=API_BASE_URL=https://api.example.com
+  --dart-define=API_BASE_URL=https://luma.soulshea.vip
 
 flutter build macos \
-  --dart-define=API_BASE_URL=https://api.example.com
+  --dart-define=API_BASE_URL=https://luma.soulshea.vip
 ```
 
 iOS 和 Windows 同样传入 `API_BASE_URL`。切换 API 地址后需要重新构建应用。

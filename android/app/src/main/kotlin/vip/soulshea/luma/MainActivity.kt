@@ -1,4 +1,4 @@
-package com.example.flutter_app
+package vip.soulshea.luma
 
 import io.flutter.embedding.android.FlutterActivity
 

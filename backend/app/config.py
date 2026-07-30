@@ -12,7 +12,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "拾光 API"
+    app_name: str = "拾光（Luma）API"
     environment: str = "development"
     database_url: str = "postgresql+psycopg://shiguang:shiguang@localhost:5432/shiguang"
     jwt_secret: str = "change-this-development-secret"
