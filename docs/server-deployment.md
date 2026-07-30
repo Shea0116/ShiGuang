@@ -20,7 +20,7 @@
              ▼
    luma.soulshea.vip
              │
-          Caddy
+          Nginx
              │
           FastAPI
              │
@@ -41,7 +41,8 @@ PostgreSQL 不会暴露到公网，外部只能通过 HTTPS API 访问数据。
 4. 项目代码所在的私有 Git 仓库，或者将项目上传到服务器的方法
 5. 服务器安全组或防火墙的管理权限
 
-不需要单独购买 SSL 证书。Caddy 会自动申请并续期 HTTPS 证书。
+不需要单独购买 SSL 证书。宿主机上的 Nginx 提供反向代理，Certbot 负责申请
+并续期 HTTPS 证书。
 
 本文已经使用正式 API 域名 `luma.soulshea.vip`。
 
@@ -90,9 +91,8 @@ nslookup luma.soulshea.vip
 | 协议 | 端口 | 用途 |
 |---|---:|---|
 | TCP | 22 | SSH，仅建议对自己的 IP 开放 |
-| TCP | 80 | Caddy 申请证书及 HTTP 跳转 |
+| TCP | 80 | Certbot 验证及 HTTP 跳转 |
 | TCP | 443 | HTTPS API |
-| UDP | 443 | HTTP/3，可选但建议开放 |
 
 不要放行 PostgreSQL 的 `5432` 端口。
 
@@ -101,7 +101,6 @@ nslookup luma.soulshea.vip
 ```bash
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
-sudo ufw allow 443/udp
 sudo ufw status
 ```
 
@@ -209,23 +208,30 @@ docker ps
 
 ---
 
-## 五、确认 80 和 443 端口没有被占用
+## 五、确认 Nginx 和本地转发端口
 
 执行：
 
 ```bash
-sudo ss -lntup | grep -E ':80|:443'
+sudo systemctl status nginx --no-pager
+sudo nginx -t
+sudo ss -lntup | grep -E ':(80|443)([[:space:]]|$)'
 ```
 
-如果没有输出，可以直接使用项目自带的 Caddy。
+80 和 443 端口应当由现有 Nginx 监听。不要停止 Nginx，否则服务器上的其他
+网站也会中断。
 
-如果已经有 Nginx、Apache、宝塔面板或其他 Caddy 占用端口，不要直接启动
-项目中的 Caddy，否则会出现端口冲突。此时有两个选择：
+拾光 API 默认只映射到宿主机回环地址的 8001 端口。确认该端口空闲：
 
-1. 停止原有 Web 服务，使用项目自带的 Caddy。
-2. 保留原有反向代理，修改部署配置，只启动数据库和 API，再由原有服务转发。
+```bash
+sudo ss -lntup | grep -E ':8001([[:space:]]|$)'
+```
 
-第一次部署建议使用一台没有其他网站服务的服务器，按本文默认方案操作。
+没有输出表示可以继续。如果已经被占用，在后面的 `deploy/.env` 中把
+`API_HOST_PORT` 改为其他空闲端口，并将 Nginx 配置中的端口同步修改。
+
+不要使用 `grep -E ':80|:443'` 判断端口，因为它会把 `8000`、`8001` 等端口
+误认为 80 端口。
 
 ---
 
@@ -307,7 +313,7 @@ nano deploy/.env
 示例：
 
 ```dotenv
-API_DOMAIN=luma.soulshea.vip
+API_HOST_PORT=8001
 POSTGRES_PASSWORD=这里填写第一个随机字符串
 JWT_SECRET=这里填写第二个随机字符串
 ACCESS_TOKEN_MINUTES=15
@@ -318,7 +324,7 @@ ALLOWED_ORIGINS=[]
 
 注意：
 
-- `API_DOMAIN` 不要加 `https://`，只填写域名。
+- `API_HOST_PORT` 只监听在 `127.0.0.1`，不需要在安全组或 UFW 中开放。
 - `POSTGRES_PASSWORD` 和 `JWT_SECRET` 不要使用示例值。
 - `.env` 不要上传到 Git。
 - 不要把真实密码复制到聊天、截图或公开文档中。
@@ -357,7 +363,6 @@ docker compose \
 
 - `db`
 - `api`
-- `caddy`
 - `backup`
 
 其中 `db` 和 `api` 应处于 `healthy` 状态。
@@ -384,12 +389,12 @@ docker compose \
 
 ---
 
-## 九、验证 HTTPS
+## 九、配置 Nginx 并验证 HTTPS
 
-服务器上执行：
+先验证 Docker API 可以从宿主机访问：
 
 ```bash
-curl https://luma.soulshea.vip/health
+curl http://127.0.0.1:8001/health
 ```
 
 正常响应：
@@ -398,19 +403,76 @@ curl https://luma.soulshea.vip/health
 {"status":"ok"}
 ```
 
+如果修改过 `API_HOST_PORT`，这里也要使用修改后的端口。
+
+创建 Nginx 站点配置：
+
+```bash
+sudo nano /etc/nginx/sites-available/luma.soulshea.vip
+```
+
+写入：
+
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name luma.soulshea.vip;
+
+    location / {
+        proxy_pass http://127.0.0.1:8001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+}
+```
+
+启用站点并重新加载 Nginx：
+
+```bash
+sudo ln -s /etc/nginx/sites-available/luma.soulshea.vip \
+  /etc/nginx/sites-enabled/luma.soulshea.vip
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+如果符号链接已经存在，不需要重复创建。先检查 HTTP 转发：
+
+```bash
+curl http://luma.soulshea.vip/health
+```
+
+安装 Certbot 的 Nginx 插件并申请证书：
+
+```bash
+sudo apt update
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d luma.soulshea.vip
+```
+
+选择将 HTTP 自动重定向到 HTTPS。然后验证：
+
+```bash
+curl https://luma.soulshea.vip/health
+sudo certbot renew --dry-run
+```
+
 也可以在电脑浏览器打开：
 
 ```text
 https://luma.soulshea.vip/health
 ```
 
-如果刚启动时证书还没有签发，等待一两分钟后重试，并检查 Caddy 日志：
+如果申请失败，先确认域名已经解析到当前服务器，并查看 Nginx 日志：
 
 ```bash
-docker compose \
-  --env-file deploy/.env \
-  -f deploy/compose.yml \
-  logs --tail=200 caddy
+sudo tail -n 200 /var/log/nginx/error.log
 ```
 
 ---
@@ -733,12 +795,13 @@ du -sh deploy/backups
 
 ```bash
 docker compose --env-file deploy/.env -f deploy/compose.yml ps
-sudo ss -lntup | grep -E ':80|:443'
+curl http://127.0.0.1:8001/health
+sudo nginx -t
 ```
 
 确认云服务器安全组和系统防火墙都放行了 80、443。
 
-### 2. Caddy 无法申请证书
+### 2. Certbot 无法申请证书
 
 检查：
 
@@ -746,14 +809,13 @@ sudo ss -lntup | grep -E ':80|:443'
 - 80、443 是否开放
 - 域名是否被其他服务器代理
 - 服务器时间是否正确
+- Nginx 中是否存在重复的 `server_name`
 
 查看日志：
 
 ```bash
-docker compose \
-  --env-file deploy/.env \
-  -f deploy/compose.yml \
-  logs --tail=300 caddy
+sudo tail -n 300 /var/log/letsencrypt/letsencrypt.log
+sudo tail -n 200 /var/log/nginx/error.log
 ```
 
 ### 3. API 容器不断重启
@@ -863,7 +925,8 @@ sudo docker run --rm hello-world
 - [ ] PostgreSQL 5432 未向公网开放
 - [ ] `deploy/.env` 已设置真实随机密钥
 - [ ] `deploy/.env` 权限为 600
-- [ ] 四个容器均正常运行
+- [ ] `db`、`api`、`backup` 三个容器均正常运行
+- [ ] Nginx 已将 API 域名转发到 `127.0.0.1:8001`
 - [ ] `/health` 可以通过 HTTPS 访问
 - [ ] 已创建个人账户
 - [ ] Flutter 使用正式 API 地址重新构建

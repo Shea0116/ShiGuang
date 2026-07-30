@@ -23,7 +23,7 @@ PostgreSQL，因此断网时也能正常新增、编辑和删除内容。
 .
 ├── lib/          Flutter 客户端
 ├── backend/      FastAPI、SQLAlchemy、Alembic 和后端测试
-└── deploy/       PostgreSQL、API、Caddy 和备份容器
+└── deploy/       PostgreSQL、API 和备份容器
 ```
 
 ## 本地运行 Flutter
@@ -82,10 +82,10 @@ flutter test
 ### 1. 配置 DNS 和防火墙
 
 - 为 API 子域名添加指向服务器公网 IP 的 `A` 记录。
-- 放行 TCP 80、TCP 443 和 UDP 443。
+- 放行 TCP 80 和 TCP 443。
 - 不要向公网开放 PostgreSQL 的 5432 端口。
-- 如果服务器已经有 Nginx/Caddy 占用 80、443，需要让现有反向代理转发到
-  API，或停用 `compose.yml` 内的 Caddy 服务，不能同时抢占端口。
+- 宿主机 Nginx 继续监听 80、443，并将 API 域名转发到
+  `http://127.0.0.1:8001`。
 
 ### 2. 创建生产配置
 
@@ -95,9 +95,10 @@ openssl rand -hex 24
 openssl rand -hex 32
 ```
 
-将第一个结果填入 `POSTGRES_PASSWORD`，第二个结果填入 `JWT_SECRET`，并将
-`API_DOMAIN` 改成真实子域名。建议使用上述十六进制密码，避免数据库 URL
-中的特殊字符需要额外转义。
+将第一个结果填入 `POSTGRES_PASSWORD`，第二个结果填入 `JWT_SECRET`。
+`API_HOST_PORT` 默认为 `8001`；如果宿主机已经占用该端口，可以换成其他未
+使用的本地端口。建议使用上述十六进制密码，避免数据库 URL 中的特殊字符
+需要额外转义。
 
 ### 3. 启动服务
 
@@ -109,6 +110,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yml ps
 数据库迁移会在 API 容器启动时自动执行。验证：
 
 ```bash
+curl http://127.0.0.1:8001/health
 curl https://luma.soulshea.vip/health
 ```
 
@@ -117,6 +119,8 @@ curl https://luma.soulshea.vip/health
 ```json
 {"status":"ok"}
 ```
+
+公网 HTTPS 地址需要先按照部署手册配置宿主机 Nginx 和 Certbot。
 
 ### 4. 创建唯一账户
 
@@ -195,5 +199,5 @@ docker compose --env-file deploy/.env -f deploy/compose.yml start api
 - 密码使用 Argon2 哈希，服务端不保存明文密码。
 - Access Token 有效期短，Refresh Token 会轮换并可在退出时撤销。
 - PostgreSQL 仅位于 Docker 内部网络。
-- Caddy 自动申请并续期 TLS 证书。
+- Nginx 只向本机回环地址上的 API 转发请求，Certbot 管理 TLS 证书。
 - 当前便签正文未做端到端加密，服务器数据库管理员可以读取内容。
