@@ -6,7 +6,6 @@ import 'package:flutter_app/data/app_database.dart';
 import 'package:flutter_app/data/app_store.dart';
 import 'package:flutter_app/models/app_models.dart';
 
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -48,4 +47,3 @@ void main() {
     store.dispose();
   });
 }
-

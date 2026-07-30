@@ -328,7 +328,7 @@ class _DesktopSidebar extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.all(12),
               child: Text(
-                '把日子过成喜欢的样子',
+                '收集瞬间，珍藏时光。',
                 style: TextStyle(
                   color: AppColors.muted,
                   fontSize: 12,

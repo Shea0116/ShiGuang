@@ -40,7 +40,7 @@ def create_user(username: str, password: str, email: str | None) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="拾光服务管理命令")
+    parser = argparse.ArgumentParser(description="拾光（Luma）服务管理命令")
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("create-user", help="创建一个登录账户")
     create.add_argument("--username", required=True)

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "shiguang-backend"
 version = "0.1.0"
-description = "拾光多端同步服务"
+description = "拾光（Luma）多端同步服务"
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.13,<2",
