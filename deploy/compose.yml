@@ -19,6 +19,8 @@ services:
   api:
     build:
       context: ../backend
+      args:
+        PYPI_INDEX_URL: ${PYPI_INDEX_URL:-https://mirrors.cloud.tencent.com/pypi/simple}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${API_HOST_PORT:-8001}:8000"

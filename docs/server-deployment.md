@@ -314,6 +314,7 @@ nano deploy/.env
 
 ```dotenv
 API_HOST_PORT=8001
+PYPI_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple
 POSTGRES_PASSWORD=这里填写第一个随机字符串
 JWT_SECRET=这里填写第二个随机字符串
 ACCESS_TOKEN_MINUTES=15
@@ -325,6 +326,8 @@ ALLOWED_ORIGINS=[]
 注意：
 
 - `API_HOST_PORT` 只监听在 `127.0.0.1`，不需要在安全组或 UFW 中开放。
+- `PYPI_INDEX_URL` 仅用于构建 API 镜像时下载 Python 依赖。腾讯云服务器默认
+  使用腾讯云 PyPI 镜像。
 - `POSTGRES_PASSWORD` 和 `JWT_SECRET` 不要使用示例值。
 - `.env` 不要上传到 Git。
 - 不要把真实密码复制到聊天、截图或公开文档中。
@@ -836,7 +839,47 @@ docker compose \
 - `.env` 中包含多余引号或空格
 - 数据库尚未健康
 
-### 4. 客户端显示“离线使用”
+### 4. 构建 API 时提示 `No matching distribution found`
+
+如果错误类似：
+
+```text
+Could not find a version that satisfies the requirement fastapi
+No matching distribution found for fastapi
+```
+
+通常不是依赖版本有误，而是服务器无法稳定访问当前 PyPI 软件源。项目默认
+通过腾讯云 PyPI 镜像下载依赖，并配置了较长超时和重试。确认
+`deploy/.env` 包含：
+
+```dotenv
+PYPI_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple
+```
+
+重新上传最新的 `backend/Dockerfile`、`deploy/compose.yml` 和
+`deploy/.env.example` 后，不使用旧构建缓存重试：
+
+```bash
+docker compose \
+  --env-file deploy/.env \
+  -f deploy/compose.yml \
+  build --no-cache api
+
+docker compose \
+  --env-file deploy/.env \
+  -f deploy/compose.yml \
+  up -d
+```
+
+如果腾讯云镜像仍不可用，可以临时将 `PYPI_INDEX_URL` 改为：
+
+```dotenv
+PYPI_INDEX_URL=https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
+```
+
+修改后再次执行上述构建命令。
+
+### 5. 客户端显示“离线使用”
 
 检查：
 
@@ -848,13 +891,13 @@ docker compose \
 
 客户端离线期间的操作不会丢失，网络恢复后可以点击顶部状态重试。
 
-### 5. 登录提示用户名或密码错误
+### 6. 登录提示用户名或密码错误
 
 - 用户名会自动转成小写。
 - 确认账户创建命令已经成功完成。
 - 确认客户端连接的是当前服务器，而不是默认的本地地址。
 
-### 6. 服务器磁盘逐渐变满
+### 7. 服务器磁盘逐渐变满
 
 检查：
 
@@ -865,7 +908,7 @@ docker system df
 
 备份默认只保留 14 天。不要随意删除 PostgreSQL 数据卷。
 
-### 7. 拉取镜像时出现 `registry-1.docker.io i/o timeout`
+### 8. 拉取镜像时出现 `registry-1.docker.io i/o timeout`
 
 这说明 Docker 服务已经启动，但服务器无法稳定连接 Docker Hub。腾讯云上海
 地域的服务器可以优先使用腾讯云内网镜像加速地址。
